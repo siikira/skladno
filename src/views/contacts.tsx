@@ -84,14 +84,14 @@ export default function Component31() {
             <p className="font-normal leading-[1.45] min-w-full not-italic relative shrink-0 text-[14px] text-[color:var(--text-primary,#002d46)] w-[min-content]" data-node-id="54665:3422">
               Если вы или ваши близкие оказались в трудной ситуации, обратитесь в Нижегородский женский кризисный центр напрямую — консультации конфиденциальны.
             </p>
-            <div className="bg-[var(--primary-default,#002d46)] content-stretch flex gap-[10px] h-[48px] items-center justify-center px-[24px] relative rounded-[var(--radius-m,10px)] shrink-0 w-full" data-node-id="54665:3423" data-name="Кнопка · Перейти на сайт НЖКЦ">
+            <a href="https://crisis-center.ru/" className="bg-[var(--primary-default,#002d46)] content-stretch flex gap-[10px] h-[48px] items-center justify-center px-[24px] relative rounded-[var(--radius-m,10px)] shrink-0 w-full" data-node-id="54665:3423" data-name="Кнопка · Перейти на сайт НЖКЦ">
               <p className="font-semibold leading-[1.2] not-italic relative shrink-0 text-[15px] text-[color:var(--text-on-primary,white)] whitespace-nowrap" data-node-id="I54665:3423;54626:9">
                 Перейти на сайт НЖКЦ
               </p>
               <div className="relative shrink-0 size-[20px]" data-node-id="I54665:3423;54626:10" data-name="Icon/arrow-right">
                 <img alt="" className="absolute block inset-0 max-w-none size-full" src={imgIconArrowRight} />
               </div>
-            </div>
+            </a>
           </div>
         </div>
       </div>
