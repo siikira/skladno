@@ -14,8 +14,10 @@ import { useDropzone } from 'react-dropzone'
 import { AlertCircle, ArrowRight, Check, Clock3, Info, Pencil } from 'lucide-react'
 import { Button, ButtonLink, Input, Textarea } from './ui/primitives'
 import { Back, Badge, Field, Stepper } from './ui/site'
-import { covers, dateLabel, demoProfile, exampleStory, fundraiserPath, money, numberFrom, occasions, today, useDemo, type Draft, type Fund } from './model'
+import { covers, dateLabel, demoProfile, fundraiserPath, money, numberFrom, occasions, today, useDemo, type Draft, type Fund } from './model'
 import { FundBody } from './funds'
+import { SocialCardDownload } from './ui/social-card'
+import { insertStoryExample, storyLimit, trackStoryExample } from './story-examples'
 
 const credentialsSchema = z.object({
   email: z.string().trim().min(1, 'Укажите почту').pipe(z.email('Введите корректный адрес почты')),
@@ -85,7 +87,7 @@ const draftSchema = z.object({
   occasion: z.string().min(1, 'Выберите повод — так близким будет понятнее, почему вы создали сбор'),
   title: z.string().trim().min(1, 'Введите название сбора').max(100, 'До 100 символов'),
   goalType: z.enum(['', 'fixed', 'open']).refine(Boolean, 'Выберите тип цели'), goal: z.string(),
-  story: z.string().trim().min(1, 'Расскажите свою историю').max(2000, 'До 2000 символов'),
+  story: z.string().trim().min(1, 'Расскажите свою историю').max(storyLimit, 'До 2000 символов'),
   cover: z.string().min(1, 'Выберите обложку'),
   end: z.string(),
 }).superRefine((draft, context) => {
@@ -160,6 +162,21 @@ export function Wizard({ step }: { step: number }) {
     resolver: zodResolver(draftSchema), defaultValues: draft, mode: 'onSubmit', shouldFocusError: false,
   })
   const values = useWatch({ control }) as Draft
+  const [exampleError, setExampleError] = useState('')
+  const storyField = register('story')
+
+  function insertExample() {
+    const { storyExample, setStoryExample } = useDemo.getState()
+    const result = insertStoryExample(getValues('story'), storyExample)
+    if (!result) {
+      setExampleError('В истории недостаточно места, чтобы вставить пример.')
+      return
+    }
+
+    setExampleError('')
+    setStoryExample(result.example)
+    setValue('story', result.story, { shouldDirty: true, shouldValidate: true })
+  }
   const jump = (next: number) => {
     saveDraft(getValues(), next)
     router.push(next === 1 ? '/create' : '/create/' + next)
@@ -239,7 +256,7 @@ export function Wizard({ step }: { step: number }) {
           </div>
           {errors.goalType && <p className="field-error" role="alert">{errors.goalType.message}</p>}
           {values.goalType === 'fixed' && <Field label="Сумма цели" htmlFor="goal" error={errors.goal?.message} hint="Укажите сумму, к которой хотите прийти. Её можно изменить позже в личном кабинете.">
-            <Input id="goal" inputMode="numeric" placeholder="Например, 6 000 ₽" aria-invalid={!!errors.goal} {...register('goal')}
+            <Input id="goal" inputMode="numeric" placeholder="Например, 10 000 ₽" aria-invalid={!!errors.goal} {...register('goal')}
               onBlur={event => {
                 const entered = event.currentTarget.value
                 if (entered.trim() && Number.isFinite(numberFrom(entered))) setValue('goal', money(numberFrom(entered)), { shouldValidate: !!errors.goal })
@@ -250,9 +267,18 @@ export function Wizard({ step }: { step: number }) {
       {step === 2 && <div className="story-editor">
         <div className="grid gap-2">
           <Field label="История сбора" required htmlFor="story" error={errors.story?.message}>
-            <Textarea id="story" maxLength={2000} placeholder="Напишите свою историю здесь..." aria-invalid={!!errors.story} {...register('story')}/>
+            <Textarea id="story" maxLength={storyLimit} placeholder="Напишите свою историю здесь..." aria-invalid={!!errors.story} {...storyField}
+              onChange={event => {
+                const { storyExample, setStoryExample } = useDemo.getState()
+                if (storyExample) {
+                  setStoryExample(trackStoryExample(getValues('story'), event.target.value, storyExample))
+                }
+                setExampleError('')
+                void storyField.onChange(event)
+              }}/>
           </Field>
-          <div className="row between gap-3 small"><button type="button" className="text-link" onClick={() => setValue('story', exampleStory, { shouldValidate: true })}>Вставить пример и отредактировать</button><strong className="text-xs whitespace-nowrap">{values.story.length} / 2000</strong></div>
+          <div className="row between gap-3 small"><button type="button" className="text-link" onClick={insertExample}>Вставить пример и отредактировать</button><strong className="text-xs whitespace-nowrap">{values.story.length} / {storyLimit}</strong></div>
+          {exampleError && <p className="field-error" role="status">{exampleError}</p>}
         </div>
         <aside className="story-tips small">
           <div className="bg-[#dbedf8]">
@@ -306,7 +332,7 @@ export function ReviewStatus({ fund }: { fund: Fund }) {
       <Field label="Ссылка на сбор" htmlFor="published-link"><div className="row gap-2.5"><Input id="published-link" value={displayedLink} readOnly onFocus={event => event.currentTarget.select()}/>
         <Button onClick={copy}>{copied ? 'Скопировано' : 'Копировать'}</Button></div></Field>
       <div className="grid sm:grid-cols-2 gap-3">
-        <a href={fund.cover} download="skladno-cover.png" className="button button-large button-subtle">Карточка для соцсетей</a>
+        <SocialCardDownload fund={fund} variant="subtle">Карточка для соцсетей</SocialCardDownload>
         <Button variant="subtle" onClick={async () => {
           if (navigator.share) await navigator.share({ title: fund.title, url: new URL(path, location.origin).href }).catch(() => {})
           else await copy()

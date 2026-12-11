@@ -6,9 +6,10 @@ import { useRouter } from 'next/navigation'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { AlertCircle, CalendarDays, Check, Clock3, Copy, Eye, Flag, Heart, Info, LockKeyhole, Plus, Quote, RefreshCw, Share2, ShieldCheck, Upload, X } from 'lucide-react'
+import { AlertCircle, CalendarDays, Check, Clock3, Copy, Eye, Flag, Heart, Info, LockKeyhole, Plus, Quote, RefreshCw, Share2, ShieldCheck, X } from 'lucide-react'
 import { Button, ButtonLink, Input, Modal, Textarea } from './ui/primitives'
 import { Avatar, Back, Badge, Field, Progress } from './ui/site'
+import { SocialCardDownload, SocialCardPreview } from './ui/social-card'
 import { count, dateLabel, fundraiserPath, money, numberFrom, occasions, percent, total, useDemo, type Donation, type Fund, type FundUpdate } from './model'
 
 export const countLabel = (number: number) => {
@@ -111,55 +112,23 @@ async function copyFundLink(fund: Fund) {
   await navigator.clipboard.writeText(new URL(fundraiserPath(fund.id), location.origin).href)
 }
 
-function downloadSocialCard(fund: Fund) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 960
-  canvas.height = 960
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-  ctx.fillStyle = '#002d46'
-  ctx.fillRect(0, 0, 960, 960)
-  ctx.fillStyle = 'white'
-  ctx.font = '700 66px Inter, sans-serif'
-  ctx.fillText('складн', 74, 140)
-  const logo = new Image()
-  logo.onload = () => { ctx.drawImage(logo, 315, 92, 52, 52); finish() }
-  logo.onerror = finish
-  logo.src = '/figma/580d2c437d4d4ec6.svg'
-  function finish() {
-    if (!ctx) return
-    ctx.font = '600 52px Inter, sans-serif'
-    let line = ''
-    let y = 275
-    for (const word of fund.title.split(' ')) {
-      const candidate = line + (line ? ' ' : '') + word
-      if (ctx.measureText(candidate).width > 800 && line) { ctx.fillText(line, 74, y, 800); y += 66; line = word }
-      else line = candidate
-    }
-    ctx.fillText(line, 74, y, 800)
-    ctx.font = '400 36px Inter, sans-serif'
-    ctx.fillText(money(total(fund)) + (fund.goal ? ' из ' + money(fund.goal) : ''), 74, 746)
-    ctx.fillStyle = '#dbedf8'
-    ctx.fillRect(74, 793, 812, 16)
-    ctx.fillStyle = '#f74624'
-    ctx.fillRect(74, 793, 812 * Math.min(100, percent(fund)) / 100, 16)
-    const link = document.createElement('a')
-    link.href = canvas.toDataURL('image/png')
-    link.download = 'skladno-' + fund.id + '.png'
-    link.click()
-  }
-}
-
 export function ShareModal({ fund, open, close }: { fund: Fund; open: boolean; close: () => void }) {
   const [copied, setCopied] = useState(false)
   useEffect(() => { if (!open) setCopied(false) }, [open])
-  return <Modal title="Поделиться сбором" description="Отправьте ссылку близким или опубликуйте карточку в соцсетях." open={open} onOpenChange={value => { if (!value) close() }}>
+  return <Modal className="share-modal" title="Поделиться сбором" description="Отправьте ссылку близким или опубликуйте карточку в соцсетях." open={open} onOpenChange={value => { if (!value) close() }}>
     <Field label="Ссылка на сбор" htmlFor="share-url"><div className="row gap-2.5"><Input id="share-url" value={'skladno.ru' + fundraiserPath(fund.id)} readOnly onFocus={event => event.currentTarget.select()} />
       <Button onClick={async () => { await copyFundLink(fund); setCopied(true) }}><Copy size={17}/>{copied ? 'Скопировано' : 'Копировать'}</Button></div></Field>
-    <div className="notice row gap-5">
-      <div className="social-card"><strong>складн<img src="/figma/580d2c437d4d4ec6.svg" width="14" height="14" alt="о" /></strong><p>{fund.title}</p><p>{money(total(fund))}{fund.goal ? ' из ' + money(fund.goal) : ''}</p><Progress value={percent(fund)} /></div>
-      <div className="grid gap-2"><strong>Карточка для соцсетей</strong><p className="small muted">Квадратная картинка с названием и прогрессом сбора — для историй и постов.</p>
-        <Button variant="outline" size="sm" className="justify-self-start" onClick={() => downloadSocialCard(fund)}><Upload size={16}/>Скачать карточку</Button></div>
+    <div className="share-card-panel">
+      <SocialCardPreview fund={fund} />
+      <div className="grid gap-2 min-w-0">
+        <h3 className="label">Карточка для соцсетей</h3>
+        <p className="small muted">Квадратная картинка с названием и прогрессом сбора — для историй и постов.</p>
+        <div className="justify-self-start">
+          <SocialCardDownload fund={fund} variant="outline" size="sm">
+            <img src="/figma/1cb9286ffd89799a.svg" alt="" />Скачать карточку
+          </SocialCardDownload>
+        </div>
+      </div>
     </div>
     <div className="row between wrap gap-3"><ButtonLink href={fundraiserPath(fund.id)} size="sm" variant="ghost" onClick={close}><Eye size={18}/>Открыть страницу сбора</ButtonLink><Button onClick={close}>Готово</Button></div>
   </Modal>

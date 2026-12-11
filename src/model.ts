@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { format } from 'date-fns'
+import type { StoryExample } from './story-examples'
 
 export const occasions = [
   'День рождения', 'Свадьба', 'Юбилей', 'День рождения ребёнка',
@@ -76,6 +77,8 @@ type State = {
   setProfile: (profile: Profile | null) => void
   draft: Draft
   draftStep: number
+  storyExample: StoryExample | null
+  setStoryExample: (example: StoryExample) => void
   hasDraft: boolean
   editing: string | null
   saveDraft: (draft: Draft, step: number) => void
@@ -107,6 +110,8 @@ export const useDemo = create<State>((set, get) => ({
   setProfile: profile => set({ profile }),
   draft: blankDraft(),
   draftStep: 1,
+  storyExample: null,
+  setStoryExample: storyExample => set({ storyExample }),
   hasDraft: false,
   editing: null,
   saveDraft: (draft, draftStep) => set({ draft, draftStep, hasDraft: true }),
@@ -115,9 +120,9 @@ export const useDemo = create<State>((set, get) => ({
   })),
   startEdit: fund => set({
     draft: { title: fund.title, occasion: fund.occasion, goalType: fund.goalType, goal: fund.goal ? money(fund.goal) : '', story: fund.story, cover: fund.cover, end: fund.end },
-    draftStep: 1, editing: fund.id, hasDraft: true,
+    draftStep: 1, storyExample: null, editing: fund.id, hasDraft: true,
   }),
-  resetDraft: () => set({ draft: blankDraft(), draftStep: 1, hasDraft: false, editing: null }),
+  resetDraft: () => set({ draft: blankDraft(), draftStep: 1, storyExample: null, hasDraft: false, editing: null }),
   submit: () => {
     const state = get()
     const old = state.funds.find(fund => fund.id === state.editing)
@@ -133,7 +138,7 @@ export const useDemo = create<State>((set, get) => ({
     set({
       funds: old ? state.funds.map(item => item.id === id ? fund : item) : [fund, ...state.funds],
       ownIds: state.ownIds.includes(id) ? state.ownIds : [id, ...state.ownIds],
-      draft: blankDraft(), draftStep: 1, hasDraft: false, editing: null,
+      draft: blankDraft(), draftStep: 1, storyExample: null, hasDraft: false, editing: null,
     })
     return id
   },

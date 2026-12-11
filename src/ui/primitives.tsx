@@ -37,13 +37,13 @@ export function Textarea({ className, ...props }: React.ComponentProps<'textarea
   return <textarea data-slot="textarea" className={cn('input textarea', className)} {...props} />
 }
 
-export function Modal({ title, description, open, onOpenChange, children }: {
-  title: string; description?: string; open: boolean; onOpenChange: (open: boolean) => void; children: React.ReactNode
+export function Modal({ title, description, open, onOpenChange, children, className }: {
+  className?: string; title: string; description?: string; open: boolean; onOpenChange: (open: boolean) => void; children: React.ReactNode
 }) {
   return <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
     <RadixDialog.Portal>
       <RadixDialog.Overlay className="modal-overlay" />
-      <RadixDialog.Content className="modal-content" aria-describedby={description ? undefined : 'dialog-description'}>
+      <RadixDialog.Content className={cn('modal-content', className)} aria-describedby={description ? undefined : 'dialog-description'}>
         <div className="row between gap-4">
           <RadixDialog.Title className="heading-2">{title}</RadixDialog.Title>
           <RadixDialog.Close asChild><Button variant="ghost" size="icon" aria-label="Закрыть"><X size={20} /></Button></RadixDialog.Close>
